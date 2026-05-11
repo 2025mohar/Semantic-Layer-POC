@@ -39,9 +39,9 @@ venv/
 cache.json
 
 # Project specific
-data/
-evaluation/
-prompts/
+data/*
+evaluation/*
+prompts/*
 !data/.gitkeep
 !evaluation/.gitkeep
 !prompts/.gitkeep
