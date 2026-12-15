@@ -16,6 +16,37 @@ The suite contains 25 questions covering aggregates, joins, date filters, empty
 results, and clarification. Query results are compared as unordered rows with
 duplicates preserved.
 
+### Local benchmark results
+
+One run on December 15, 2026 used the same locally installed Qwen3 14B model
+and 25 synthetic questions for all three approaches. Both SQL approaches used
+read-only DuckDB. The evaluator counted full-result matches and correct
+clarification responses.
+
+| Approach | Correct | Incorrect | Query or validation errors | API errors |
+| --- | ---: | ---: | ---: | ---: |
+| Raw SQL | 10/25 (40%) | 15 | 0 | 0 |
+| Semantic SQL | 17/25 (68%) | 6 | 2 | 0 |
+| Compiled metrics | 10/25 (40%) | 3 | 12 | 0 |
+
+- **Raw SQL:** For net revenue after line discounts, it used
+  `SUM((price * quantity) * (1 - discount))` and returned −47,294,619. The
+  reference subtracts the discount amount and returns 1,872,785.
+- **Semantic SQL:** For average gross order value, it queried
+  `SELECT average_order_value FROM orders`. DuckDB rejected the nonexistent
+  column. The reference calculates gross revenue divided by unique orders
+  and returns 1,936.493.
+- **Compiled metrics:** For Indian net revenue by category, the model used
+  `string_value` in a filter where the schema requires `value`. Validation
+  rejected the request before generating SQL. The reference returns three
+  category totals.
+
+The 28-point improvement applies to semantic prompting on this dataset and
+model. The compiled approach enforces the metric formulas for valid requests,
+and its filter-format errors limited end-to-end accuracy in this run.
+
+[Full benchmark output](evaluation/qwen3-14b.json) · [Qwen3 14B model card](https://huggingface.co/Qwen/Qwen3-14B)
+
 ### Example
 
 Average gross order value is total gross revenue divided by the number of unique

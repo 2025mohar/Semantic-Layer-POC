@@ -1,0 +1,2350 @@
+{
+  "run_at_utc": "2026-12-15T13:56:44.363527+00:00",
+  "model": "qwen3:14b",
+  "provider": "ollama",
+  "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+  "references_only": false,
+  "summary": {
+    "Raw SQL": {
+      "correct": 10,
+      "total": 25,
+      "percent_correct": 40.0,
+      "outcomes": {
+        "Correct": 10,
+        "Incorrect": 15
+      }
+    },
+    "Semantic SQL": {
+      "correct": 17,
+      "total": 25,
+      "percent_correct": 68.0,
+      "outcomes": {
+        "Correct": 17,
+        "Query error": 2,
+        "Incorrect": 6
+      }
+    },
+    "Compiled metrics": {
+      "correct": 10,
+      "total": 25,
+      "percent_correct": 40.0,
+      "outcomes": {
+        "Correct": 10,
+        "Query error": 12,
+        "Incorrect": 3
+      }
+    }
+  },
+  "cases": [
+    {
+      "question": "What is total gross revenue before discounts?",
+      "reference_sql": "SELECT SUM(o.quantity * o.price) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id",
+      "expected": [
+        [
+          "1936493.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price) FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "1936493.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM(quantity * price) FROM orders;"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price) AS total_gross_revenue_before_discounts FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "1936493.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM(quantity * price) AS total_gross_revenue_before_discounts FROM orders;"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id)",
+          "parameters": [],
+          "actual": [
+            [
+              "1936493.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"total_revenue\",\n  \"dimensions\": [],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "What is total net revenue after line discounts?",
+      "reference_sql": "SELECT SUM(o.quantity * o.price - o.discount) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id",
+      "expected": [
+        [
+          "1872785.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT SUM((price * quantity) * (1 - discount)) FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "-47294619.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM((price * quantity) * (1 - discount)) FROM orders;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price - discount) AS total_net_revenue_after_line_discounts\nFROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "1872785.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM(quantity * price - discount) AS total_net_revenue_after_line_discounts\nFROM orders;"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price - discount) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id)",
+          "parameters": [],
+          "actual": [
+            [
+              "1872785.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "How many unique orders did we receive?",
+      "reference_sql": "SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id",
+      "expected": [
+        [
+          "1000.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "1000.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders;"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "1000.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders;"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id)",
+          "parameters": [],
+          "actual": [
+            [
+              "1000.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "What is the average gross order value?",
+      "reference_sql": "SELECT SUM(o.quantity * o.price) / NULLIF(COUNT(DISTINCT o.order_id), 0) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id",
+      "expected": [
+        [
+          "1936.49300000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT AVG((quantity * price) * (1 - discount)) AS average_gross_order_value FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "-18872.55347167"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT AVG((quantity * price) * (1 - discount)) AS average_gross_order_value FROM orders;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Query error",
+          "sql": "SELECT average_order_value FROM orders;",
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "SELECT average_order_value FROM orders;",
+          "reason": "Binder Error: Referenced column \"average_order_value\" not found in FROM clause!\nCandidate bindings: \"orders.order_date\", \"orders.order_id\"\nLINE 1: SELECT average_order_value FROM orders;\n               ^"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price) / NULLIF(COUNT(DISTINCT order_id), 0) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id)",
+          "parameters": [],
+          "actual": [
+            [
+              "1936.49300000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"average_order_value\",\n  \"dimensions\": [],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "What fraction of gross revenue was lost to discounts?",
+      "reference_sql": "SELECT SUM(o.discount) / NULLIF(SUM(o.quantity * o.price), 0) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id",
+      "expected": [
+        [
+          "0.03289865"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT SUM(discount * quantity * price) / SUM(quantity * price) FROM orders;",
+          "parameters": [],
+          "actual": [
+            [
+              "25.42281950"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM(discount * quantity * price) / SUM(quantity * price) FROM orders;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT \"discount_impact\" FROM (SELECT SUM(discount) / NULLIF(SUM(quantity * price), 0) AS \"discount_impact\" FROM orders);",
+          "parameters": [],
+          "actual": [
+            [
+              "0.03289865"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \"discount_impact\" FROM (SELECT SUM(discount) / NULLIF(SUM(quantity * price), 0) AS \"discount_impact\" FROM orders);"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT SUM(discount) / NULLIF(SUM(quantity * price), 0) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id)",
+          "parameters": [],
+          "actual": [
+            [
+              "0.03289865"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"discount_impact\",\n  \"dimensions\": [],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "Return country and gross revenue, grouped by country.",
+      "reference_sql": "SELECT c.country, SUM(o.quantity * o.price) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id GROUP BY c.country",
+      "expected": [
+        [
+          "USA",
+          "518621.00000000"
+        ],
+        [
+          "UK",
+          "469171.00000000"
+        ],
+        [
+          "Germany",
+          "517242.00000000"
+        ],
+        [
+          "India",
+          "431459.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT country, SUM((quantity * price) * (1 - discount)) AS gross_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nGROUP BY country;",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "-12268969.00000000"
+            ],
+            [
+              "Germany",
+              "-12931838.00000000"
+            ],
+            [
+              "India",
+              "-10659916.00000000"
+            ],
+            [
+              "UK",
+              "-11433896.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT country, SUM((quantity * price) * (1 - discount)) AS gross_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nGROUP BY country;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT customers.country, SUM(quantity * price) AS gross_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nGROUP BY customers.country;",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "518621.00000000"
+            ],
+            [
+              "UK",
+              "469171.00000000"
+            ],
+            [
+              "India",
+              "431459.00000000"
+            ],
+            [
+              "Germany",
+              "517242.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT customers.country, SUM(quantity * price) AS gross_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nGROUP BY customers.country;"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT customers.country, SUM(quantity * price) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY customers.country",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "518621.00000000"
+            ],
+            [
+              "UK",
+              "469171.00000000"
+            ],
+            [
+              "India",
+              "431459.00000000"
+            ],
+            [
+              "Germany",
+              "517242.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"total_revenue\",\n  \"dimensions\": [\"country\"],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "Return segment and net revenue, grouped by segment.",
+      "reference_sql": "SELECT c.segment, SUM(o.quantity * o.price - o.discount) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id GROUP BY c.segment",
+      "expected": [
+        [
+          "Enterprise",
+          "628266.00000000"
+        ],
+        [
+          "Premium",
+          "834670.00000000"
+        ],
+        [
+          "Standard",
+          "409849.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT segment, SUM((quantity * price) * (1 - discount)) AS net_revenue, SUM(quantity * price) AS segment_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nGROUP BY segment;",
+          "parameters": [],
+          "actual": [
+            [
+              "Enterprise",
+              "-15485653.00000000",
+              "649152.00000000"
+            ],
+            [
+              "Premium",
+              "-21409739.00000000",
+              "863910.00000000"
+            ],
+            [
+              "Standard",
+              "-10399227.00000000",
+              "423431.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT segment, SUM((quantity * price) * (1 - discount)) AS net_revenue, SUM(quantity * price) AS segment_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nGROUP BY segment;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT segment, SUM(quantity * price) AS total_revenue, SUM(quantity * price - discount) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nGROUP BY segment;",
+          "parameters": [],
+          "actual": [
+            [
+              "Enterprise",
+              "649152.00000000",
+              "628266.00000000"
+            ],
+            [
+              "Standard",
+              "423431.00000000",
+              "409849.00000000"
+            ],
+            [
+              "Premium",
+              "863910.00000000",
+              "834670.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT segment, SUM(quantity * price) AS total_revenue, SUM(quantity * price - discount) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nGROUP BY segment;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT customers.segment, SUM(quantity * price - discount) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY customers.segment",
+          "parameters": [],
+          "actual": [
+            [
+              "Standard",
+              "409849.00000000"
+            ],
+            [
+              "Enterprise",
+              "628266.00000000"
+            ],
+            [
+              "Premium",
+              "834670.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"segment\"],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "Return category and unique order count for each category.",
+      "reference_sql": "SELECT p.category, COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id GROUP BY p.category",
+      "expected": [
+        [
+          "Clothing",
+          "570.00000000"
+        ],
+        [
+          "Books",
+          "566.00000000"
+        ],
+        [
+          "Electronics",
+          "651.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT products.category, COUNT(DISTINCT orders.order_id) AS unique_order_count\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nGROUP BY products.category;",
+          "parameters": [],
+          "actual": [
+            [
+              "Clothing",
+              "570.00000000"
+            ],
+            [
+              "Electronics",
+              "651.00000000"
+            ],
+            [
+              "Books",
+              "566.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT products.category, COUNT(DISTINCT orders.order_id) AS unique_order_count\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nGROUP BY products.category;"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT \n    category,\n    COUNT(DISTINCT order_id) AS unique_order_count\nFROM \n    orders\nJOIN \n    products ON orders.product_id = products.product_id\nGROUP BY \n    category;",
+          "parameters": [],
+          "actual": [
+            [
+              "Electronics",
+              "651.00000000"
+            ],
+            [
+              "Books",
+              "566.00000000"
+            ],
+            [
+              "Clothing",
+              "570.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    category,\n    COUNT(DISTINCT order_id) AS unique_order_count\nFROM \n    orders\nJOIN \n    products ON orders.product_id = products.product_id\nGROUP BY \n    category;"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT products.category, COUNT(DISTINCT order_id) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY products.category",
+          "parameters": [],
+          "actual": [
+            [
+              "Electronics",
+              "651.00000000"
+            ],
+            [
+              "Clothing",
+              "570.00000000"
+            ],
+            [
+              "Books",
+              "566.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [\"category\"],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "Return brand and fraction of gross revenue lost to discounts.",
+      "reference_sql": "SELECT p.brand, SUM(o.discount) / NULLIF(SUM(o.quantity * o.price), 0) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id GROUP BY p.brand",
+      "expected": [
+        [
+          "BrandC",
+          "0.03202380"
+        ],
+        [
+          "BrandA",
+          "0.03338915"
+        ],
+        [
+          "BrandB",
+          "0.03444669"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT products.brand, SUM((orders.quantity * orders.price * orders.discount) / (orders.quantity * orders.price)) AS fraction_of_gross_revenue_lost_to_discounts\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nGROUP BY products.brand;",
+          "parameters": [],
+          "actual": [
+            [
+              "BrandC",
+              "30365.00000000"
+            ],
+            [
+              "BrandA",
+              "22113.00000000"
+            ],
+            [
+              "BrandB",
+              "11230.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT products.brand, SUM((orders.quantity * orders.price * orders.discount) / (orders.quantity * orders.price)) AS fraction_of_gross_revenue_lost_to_discounts\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nGROUP BY products.brand;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Query error",
+          "sql": "SELECT brand, discount_impact FROM orders JOIN products ON orders.product_id = products.product_id GROUP BY brand;",
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "SELECT brand, discount_impact FROM orders JOIN products ON orders.product_id = products.product_id GROUP BY brand;",
+          "reason": "Binder Error: Referenced column \"discount_impact\" not found in FROM clause!\nCandidate bindings: \"orders.discount\", \"orders.product_id\", \"products.product_id\", \"orders.customer_id\", \"orders.price\"\nLINE 1: SELECT brand, discount_impact FROM orders JOIN produc...\n                      ^"
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT products.brand, SUM(discount) / NULLIF(SUM(quantity * price), 0) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY products.brand",
+          "parameters": [],
+          "actual": [
+            [
+              "BrandC",
+              "0.03202380"
+            ],
+            [
+              "BrandA",
+              "0.03338915"
+            ],
+            [
+              "BrandB",
+              "0.03444669"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"discount_impact\",\n  \"dimensions\": [\"brand\"],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "Return country, category, and gross revenue for each pair.",
+      "reference_sql": "SELECT c.country, p.category, SUM(o.quantity * o.price) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id GROUP BY c.country, p.category",
+      "expected": [
+        [
+          "USA",
+          "Electronics",
+          "198507.00000000"
+        ],
+        [
+          "UK",
+          "Clothing",
+          "154100.00000000"
+        ],
+        [
+          "Germany",
+          "Books",
+          "145156.00000000"
+        ],
+        [
+          "USA",
+          "Clothing",
+          "158013.00000000"
+        ],
+        [
+          "UK",
+          "Electronics",
+          "162160.00000000"
+        ],
+        [
+          "UK",
+          "Books",
+          "152911.00000000"
+        ],
+        [
+          "Germany",
+          "Clothing",
+          "174729.00000000"
+        ],
+        [
+          "India",
+          "Books",
+          "126466.00000000"
+        ],
+        [
+          "India",
+          "Clothing",
+          "130274.00000000"
+        ],
+        [
+          "India",
+          "Electronics",
+          "174719.00000000"
+        ],
+        [
+          "USA",
+          "Books",
+          "162101.00000000"
+        ],
+        [
+          "Germany",
+          "Electronics",
+          "197357.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT c.country, p.category, SUM((o.quantity * o.price) * (1 - o.discount)) AS gross_revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN products p ON o.product_id = p.product_id\nGROUP BY c.country, p.category;",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "Electronics",
+              "-4570514.00000000"
+            ],
+            [
+              "UK",
+              "Clothing",
+              "-3622885.00000000"
+            ],
+            [
+              "Germany",
+              "Books",
+              "-3821452.00000000"
+            ],
+            [
+              "UK",
+              "Books",
+              "-3818051.00000000"
+            ],
+            [
+              "Germany",
+              "Clothing",
+              "-4366082.00000000"
+            ],
+            [
+              "USA",
+              "Books",
+              "-4159369.00000000"
+            ],
+            [
+              "Germany",
+              "Electronics",
+              "-4744304.00000000"
+            ],
+            [
+              "India",
+              "Books",
+              "-3056496.00000000"
+            ],
+            [
+              "India",
+              "Electronics",
+              "-4372150.00000000"
+            ],
+            [
+              "USA",
+              "Clothing",
+              "-3539086.00000000"
+            ],
+            [
+              "UK",
+              "Electronics",
+              "-3992960.00000000"
+            ],
+            [
+              "India",
+              "Clothing",
+              "-3231270.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT c.country, p.category, SUM((o.quantity * o.price) * (1 - o.discount)) AS gross_revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN products p ON o.product_id = p.product_id\nGROUP BY c.country, p.category;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT \n    c.country, \n    p.category, \n    SUM(quantity * price - discount) AS gross_revenue\nFROM \n    orders o\nJOIN \n    customers c ON o.customer_id = c.customer_id\nJOIN \n    products p ON o.product_id = p.product_id\nGROUP BY \n    c.country, \n    p.category;",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "Books",
+              "156338.00000000"
+            ],
+            [
+              "Germany",
+              "Electronics",
+              "191065.00000000"
+            ],
+            [
+              "India",
+              "Clothing",
+              "126033.00000000"
+            ],
+            [
+              "USA",
+              "Clothing",
+              "153015.00000000"
+            ],
+            [
+              "UK",
+              "Electronics",
+              "156174.00000000"
+            ],
+            [
+              "India",
+              "Electronics",
+              "169267.00000000"
+            ],
+            [
+              "UK",
+              "Books",
+              "147880.00000000"
+            ],
+            [
+              "Germany",
+              "Clothing",
+              "168934.00000000"
+            ],
+            [
+              "India",
+              "Books",
+              "122162.00000000"
+            ],
+            [
+              "USA",
+              "Electronics",
+              "192679.00000000"
+            ],
+            [
+              "UK",
+              "Clothing",
+              "149039.00000000"
+            ],
+            [
+              "Germany",
+              "Books",
+              "140199.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    c.country, \n    p.category, \n    SUM(quantity * price - discount) AS gross_revenue\nFROM \n    orders o\nJOIN \n    customers c ON o.customer_id = c.customer_id\nJOIN \n    products p ON o.product_id = p.product_id\nGROUP BY \n    c.country, \n    p.category;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Compiled metrics": {
+          "status": "Correct",
+          "sql": "SELECT customers.country, products.category, SUM(quantity * price) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY customers.country, products.category",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "Electronics",
+              "198507.00000000"
+            ],
+            [
+              "UK",
+              "Clothing",
+              "154100.00000000"
+            ],
+            [
+              "Germany",
+              "Books",
+              "145156.00000000"
+            ],
+            [
+              "USA",
+              "Books",
+              "162101.00000000"
+            ],
+            [
+              "Germany",
+              "Electronics",
+              "197357.00000000"
+            ],
+            [
+              "India",
+              "Clothing",
+              "130274.00000000"
+            ],
+            [
+              "UK",
+              "Books",
+              "152911.00000000"
+            ],
+            [
+              "Germany",
+              "Clothing",
+              "174729.00000000"
+            ],
+            [
+              "India",
+              "Books",
+              "126466.00000000"
+            ],
+            [
+              "USA",
+              "Clothing",
+              "158013.00000000"
+            ],
+            [
+              "UK",
+              "Electronics",
+              "162160.00000000"
+            ],
+            [
+              "India",
+              "Electronics",
+              "174719.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"total_revenue\",\n  \"dimensions\": [\"country\", \"category\"],\n  \"filters\": []\n}"
+        }
+      }
+    },
+    {
+      "question": "Return category and net revenue for orders from India.",
+      "reference_sql": "SELECT p.category, SUM(o.quantity * o.price - o.discount) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE c.country = 'India' GROUP BY p.category",
+      "expected": [
+        [
+          "Electronics",
+          "169267.00000000"
+        ],
+        [
+          "Clothing",
+          "126033.00000000"
+        ],
+        [
+          "Books",
+          "122162.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT category, SUM((price * quantity) * (1 - discount)) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE customers.country = 'India'\nGROUP BY category;",
+          "parameters": [],
+          "actual": [
+            [
+              "Electronics",
+              "-4372150.00000000"
+            ],
+            [
+              "Books",
+              "-3056496.00000000"
+            ],
+            [
+              "Clothing",
+              "-3231270.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT category, SUM((price * quantity) * (1 - discount)) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE customers.country = 'India'\nGROUP BY category;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT \n    products.category,\n    SUM(quantity * price - discount) AS net_revenue\nFROM \n    orders\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nJOIN \n    products ON orders.product_id = products.product_id\nWHERE \n    customers.country = 'India'\nGROUP BY \n    products.category;",
+          "parameters": [],
+          "actual": [
+            [
+              "Books",
+              "122162.00000000"
+            ],
+            [
+              "Clothing",
+              "126033.00000000"
+            ],
+            [
+              "Electronics",
+              "169267.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "```sql\nSELECT \n    products.category,\n    SUM(quantity * price - discount) AS net_revenue\nFROM \n    orders\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nJOIN \n    products ON orders.product_id = products.product_id\nWHERE \n    customers.country = 'India'\nGROUP BY \n    products.category;\n```"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"category\"],\n  \"filters\": [\n    {\n      \"dimension\": \"country\",\n      \"op\": \"eq\",\n      \"string_value\": \"India\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "What was gross revenue for Premium customers in India?",
+      "reference_sql": "SELECT SUM(o.quantity * o.price) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE c.country = 'India' AND c.segment = 'Premium'",
+      "expected": [
+        [
+          "154383.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "CLARIFY",
+          "reason": "Model requested clarification."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price) FROM orders \nJOIN customers ON orders.customer_id = customers.customer_id \nWHERE customers.country = 'India' AND customers.segment = 'Premium';",
+          "parameters": [],
+          "actual": [
+            [
+              "154383.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM(quantity * price) FROM orders \nJOIN customers ON orders.customer_id = customers.customer_id \nWHERE customers.country = 'India' AND customers.segment = 'Premium';"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"total_revenue\",\n  \"dimensions\": [\"country\", \"segment\"],\n  \"filters\": [\n    {\"dimension\": \"country\", \"op\": \"eq\", \"string_value\": \"India\"},\n    {\"dimension\": \"segment\", \"op\": \"eq\", \"string_value\": \"Premium\"}\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "How many unique orders included Electronics?",
+      "reference_sql": "SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE p.category = 'Electronics'",
+      "expected": [
+        [
+          "651.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE product_id IN (SELECT product_id FROM products WHERE category = 'Electronics');",
+          "parameters": [],
+          "actual": [
+            [
+              "651.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE product_id IN (SELECT product_id FROM products WHERE category = 'Electronics');"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT orders.order_id) FROM orders INNER JOIN products ON orders.product_id = products.product_id WHERE products.category = 'Electronics';",
+          "parameters": [],
+          "actual": [
+            [
+              "651.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT orders.order_id) FROM orders INNER JOIN products ON orders.product_id = products.product_id WHERE products.category = 'Electronics';"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [\"category\"],\n  \"filters\": [\n    {\n      \"dimension\": \"category\",\n      \"op\": \"eq\",\n      \"string_value\": \"Electronics\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "Return segment and average gross order value for US customers.",
+      "reference_sql": "SELECT c.segment, SUM(o.quantity * o.price) / NULLIF(COUNT(DISTINCT o.order_id), 0) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE c.country = 'USA' GROUP BY c.segment",
+      "expected": [
+        [
+          "Enterprise",
+          "1989.32380952"
+        ],
+        [
+          "Premium",
+          "1948.58593750"
+        ],
+        [
+          "Standard",
+          "1587.44736842"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT c.segment, AVG((o.quantity * o.price) * (1 - o.discount)) AS avg_gross_order_value\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nWHERE c.country = 'US'\nGROUP BY c.segment;",
+          "parameters": [],
+          "actual": [],
+          "model_version": "qwen3:14b",
+          "output": "SELECT c.segment, AVG((o.quantity * o.price) * (1 - o.discount)) AS avg_gross_order_value\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nWHERE c.country = 'US'\nGROUP BY c.segment;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT \n    segment,\n    AVG(orders.quantity * orders.price) AS average_gross_order_value\nFROM \n    customers\nJOIN \n    orders ON customers.customer_id = orders.customer_id\nWHERE \n    customers.country = 'US'\nGROUP BY \n    segment;",
+          "parameters": [],
+          "actual": [],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    segment,\n    AVG(orders.quantity * orders.price) AS average_gross_order_value\nFROM \n    customers\nJOIN \n    orders ON customers.customer_id = orders.customer_id\nWHERE \n    customers.country = 'US'\nGROUP BY \n    segment;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"average_order_value\",\n  \"dimensions\": [\"segment\"],\n  \"filters\": [\n    {\n      \"dimension\": \"country\",\n      \"op\": \"eq\",\n      \"string_value\": \"US\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "For Books, return country and net revenue.",
+      "reference_sql": "SELECT c.country, SUM(o.quantity * o.price - o.discount) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE p.category = 'Books' GROUP BY c.country",
+      "expected": [
+        [
+          "India",
+          "122162.00000000"
+        ],
+        [
+          "Germany",
+          "140199.00000000"
+        ],
+        [
+          "USA",
+          "156338.00000000"
+        ],
+        [
+          "UK",
+          "147880.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT customers.country, SUM((orders.quantity * orders.price) * (1 - orders.discount)) AS net_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE products.category = 'Books'\nGROUP BY customers.country;",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "-4159369.00000000"
+            ],
+            [
+              "UK",
+              "-3818051.00000000"
+            ],
+            [
+              "India",
+              "-3056496.00000000"
+            ],
+            [
+              "Germany",
+              "-3821452.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT customers.country, SUM((orders.quantity * orders.price) * (1 - orders.discount)) AS net_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE products.category = 'Books'\nGROUP BY customers.country;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT customers.country, SUM(quantity * price - discount) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nGROUP BY customers.country;",
+          "parameters": [],
+          "actual": [
+            [
+              "India",
+              "417462.00000000"
+            ],
+            [
+              "UK",
+              "453093.00000000"
+            ],
+            [
+              "Germany",
+              "500198.00000000"
+            ],
+            [
+              "USA",
+              "502032.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT customers.country, SUM(quantity * price - discount) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nGROUP BY customers.country;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Compiled metrics": {
+          "status": "Incorrect",
+          "sql": "SELECT customers.country, SUM(quantity * price - discount) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY customers.country",
+          "parameters": [],
+          "actual": [
+            [
+              "UK",
+              "453093.00000000"
+            ],
+            [
+              "Germany",
+              "500198.00000000"
+            ],
+            [
+              "India",
+              "417462.00000000"
+            ],
+            [
+              "USA",
+              "502032.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"country\"],\n  \"filters\": []\n}",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        }
+      }
+    },
+    {
+      "question": "How many unique orders included BrandA products for UK customers?",
+      "reference_sql": "SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE p.brand = 'BrandA' AND c.country = 'UK'",
+      "expected": [
+        [
+          "162.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT orders.order_id)\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE customers.country = 'UK' AND products.brand = 'BrandA';",
+          "parameters": [],
+          "actual": [
+            [
+              "162.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT orders.order_id)\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE customers.country = 'UK' AND products.brand = 'BrandA';"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT orders.order_id)\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE customers.country = 'UK' AND products.brand = 'BrandA';",
+          "parameters": [],
+          "actual": [
+            [
+              "162.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT orders.order_id)\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE customers.country = 'UK' AND products.brand = 'BrandA';"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [\"country\", \"brand\"],\n  \"filters\": [\n    {\n      \"dimension\": \"country\",\n      \"op\": \"eq\",\n      \"string_value\": \"UK\"\n    },\n    {\n      \"dimension\": \"brand\",\n      \"op\": \"eq\",\n      \"string_value\": \"BrandA\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "What was gross revenue from January 1 through March 31, 2024?",
+      "reference_sql": "SELECT SUM(o.quantity * o.price) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE o.order_date >= DATE '2024-01-01' AND o.order_date < DATE '2024-04-01'",
+      "expected": [
+        [
+          "457764.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT SUM((quantity * price) * (1 - discount)) FROM orders WHERE order_date BETWEEN '2024-01-01' AND '2024-03-31';",
+          "parameters": [],
+          "actual": [
+            [
+              "-11224017.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM((quantity * price) * (1 - discount)) FROM orders WHERE order_date BETWEEN '2024-01-01' AND '2024-03-31';",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT SUM(quantity * price) FROM orders WHERE order_date BETWEEN '2024-01-01' AND '2024-03-31';",
+          "parameters": [],
+          "actual": [
+            [
+              "457764.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT SUM(quantity * price) FROM orders WHERE order_date BETWEEN '2024-01-01' AND '2024-03-31';"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"total_revenue\",\n  \"dimensions\": [],\n  \"filters\": [\n    {\n      \"dimension\": \"order_date\",\n      \"op\": \"gte\",\n      \"string_value\": \"2024-01-01\"\n    },\n    {\n      \"dimension\": \"order_date\",\n      \"op\": \"lt\",\n      \"string_value\": \"2024-04-01\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "Return country and net revenue for December 2024.",
+      "reference_sql": "SELECT c.country, SUM(o.quantity * o.price - o.discount) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE o.order_date >= DATE '2024-12-01' AND o.order_date < DATE '2025-01-01' GROUP BY c.country",
+      "expected": [
+        [
+          "UK",
+          "40609.00000000"
+        ],
+        [
+          "Germany",
+          "46594.00000000"
+        ],
+        [
+          "India",
+          "35683.00000000"
+        ],
+        [
+          "USA",
+          "47752.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT customers.country, SUM((orders.quantity * orders.price) * (1 - orders.discount)) AS net_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nWHERE orders.order_date BETWEEN '2024-12-01' AND '2024-12-31'\nGROUP BY customers.country;",
+          "parameters": [],
+          "actual": [
+            [
+              "UK",
+              "-1062632.00000000"
+            ],
+            [
+              "Germany",
+              "-1028862.00000000"
+            ],
+            [
+              "India",
+              "-995819.00000000"
+            ],
+            [
+              "USA",
+              "-1072869.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT customers.country, SUM((orders.quantity * orders.price) * (1 - orders.discount)) AS net_revenue\nFROM customers\nJOIN orders ON customers.customer_id = orders.customer_id\nWHERE orders.order_date BETWEEN '2024-12-01' AND '2024-12-31'\nGROUP BY customers.country;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT customers.country, SUM(quantity * price - discount) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE order_date BETWEEN '2024-12-01' AND '2024-12-31'\nGROUP BY customers.country;",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "47752.00000000"
+            ],
+            [
+              "Germany",
+              "46594.00000000"
+            ],
+            [
+              "India",
+              "35683.00000000"
+            ],
+            [
+              "UK",
+              "40609.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT customers.country, SUM(quantity * price - discount) AS net_revenue\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE order_date BETWEEN '2024-12-01' AND '2024-12-31'\nGROUP BY customers.country;"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"country\"],\n  \"filters\": [\n    {\n      \"dimension\": \"order_date\",\n      \"op\": \"eq\",\n      \"string_value\": \"2024-12-01\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "How many unique orders were made before July 1, 2024?",
+      "reference_sql": "SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE o.order_date < DATE '2024-07-01'",
+      "expected": [
+        [
+          "514.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date < '2024-07-01';",
+          "parameters": [],
+          "actual": [
+            [
+              "514.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date < '2024-07-01';"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date < '2024-07-01';",
+          "parameters": [],
+          "actual": [
+            [
+              "514.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date < '2024-07-01';"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [],\n  \"filters\": [\n    {\n      \"dimension\": \"order_date\",\n      \"op\": \"lt\",\n      \"string_value\": \"2024-07-01\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "Return category and gross revenue on or after October 1, 2024.",
+      "reference_sql": "SELECT p.category, SUM(o.quantity * o.price) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE o.order_date >= DATE '2024-10-01' GROUP BY p.category",
+      "expected": [
+        [
+          "Books",
+          "147280.00000000"
+        ],
+        [
+          "Clothing",
+          "181392.00000000"
+        ],
+        [
+          "Electronics",
+          "197698.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT products.category, SUM((orders.quantity * orders.price) * (1 - orders.discount)) AS gross_revenue\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nJOIN customers ON orders.customer_id = customers.customer_id\nWHERE orders.order_date >= DATE '2024-10-01'\nGROUP BY products.category;",
+          "parameters": [],
+          "actual": [
+            [
+              "Books",
+              "-3489136.00000000"
+            ],
+            [
+              "Electronics",
+              "-4624809.00000000"
+            ],
+            [
+              "Clothing",
+              "-4500870.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT products.category, SUM((orders.quantity * orders.price) * (1 - orders.discount)) AS gross_revenue\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nJOIN customers ON orders.customer_id = customers.customer_id\nWHERE orders.order_date >= DATE '2024-10-01'\nGROUP BY products.category;",
+          "reason": "Result columns, values, or row counts differed from the reference."
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT \n    products.category,\n    SUM(quantity * price) AS gross_revenue\nFROM \n    orders\nJOIN \n    products ON orders.product_id = products.product_id\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nWHERE \n    orders.order_date >= DATE '2024-10-01'\nGROUP BY \n    products.category;",
+          "parameters": [],
+          "actual": [
+            [
+              "Electronics",
+              "197698.00000000"
+            ],
+            [
+              "Clothing",
+              "181392.00000000"
+            ],
+            [
+              "Books",
+              "147280.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    products.category,\n    SUM(quantity * price) AS gross_revenue\nFROM \n    orders\nJOIN \n    products ON orders.product_id = products.product_id\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nWHERE \n    orders.order_date >= DATE '2024-10-01'\nGROUP BY \n    products.category;"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"category\"],\n  \"filters\": [\n    {\n      \"dimension\": \"order_date\",\n      \"op\": \"gte\",\n      \"string_value\": \"2024-10-01\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "Return country, segment, and unique order count for Books.",
+      "reference_sql": "SELECT c.country, c.segment, COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE p.category = 'Books' GROUP BY c.country, c.segment",
+      "expected": [
+        [
+          "USA",
+          "Enterprise",
+          "62.00000000"
+        ],
+        [
+          "UK",
+          "Premium",
+          "56.00000000"
+        ],
+        [
+          "India",
+          "Standard",
+          "37.00000000"
+        ],
+        [
+          "India",
+          "Premium",
+          "48.00000000"
+        ],
+        [
+          "UK",
+          "Standard",
+          "32.00000000"
+        ],
+        [
+          "Germany",
+          "Standard",
+          "30.00000000"
+        ],
+        [
+          "Germany",
+          "Enterprise",
+          "34.00000000"
+        ],
+        [
+          "Germany",
+          "Premium",
+          "76.00000000"
+        ],
+        [
+          "UK",
+          "Enterprise",
+          "52.00000000"
+        ],
+        [
+          "USA",
+          "Premium",
+          "80.00000000"
+        ],
+        [
+          "India",
+          "Enterprise",
+          "36.00000000"
+        ],
+        [
+          "USA",
+          "Standard",
+          "23.00000000"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT customers.country, customers.segment, COUNT(DISTINCT orders.order_id) AS unique_order_count\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE products.category = 'Books'\nGROUP BY customers.country, customers.segment;",
+          "parameters": [],
+          "actual": [
+            [
+              "UK",
+              "Premium",
+              "56.00000000"
+            ],
+            [
+              "USA",
+              "Enterprise",
+              "62.00000000"
+            ],
+            [
+              "India",
+              "Standard",
+              "37.00000000"
+            ],
+            [
+              "Germany",
+              "Enterprise",
+              "34.00000000"
+            ],
+            [
+              "India",
+              "Premium",
+              "48.00000000"
+            ],
+            [
+              "UK",
+              "Standard",
+              "32.00000000"
+            ],
+            [
+              "USA",
+              "Premium",
+              "80.00000000"
+            ],
+            [
+              "UK",
+              "Enterprise",
+              "52.00000000"
+            ],
+            [
+              "Germany",
+              "Premium",
+              "76.00000000"
+            ],
+            [
+              "USA",
+              "Standard",
+              "23.00000000"
+            ],
+            [
+              "India",
+              "Enterprise",
+              "36.00000000"
+            ],
+            [
+              "Germany",
+              "Standard",
+              "30.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT customers.country, customers.segment, COUNT(DISTINCT orders.order_id) AS unique_order_count\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id\nWHERE products.category = 'Books'\nGROUP BY customers.country, customers.segment;"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT \n    customers.country,\n    customers.segment,\n    COUNT(DISTINCT orders.order_id) AS unique_order_count\nFROM \n    customers\nJOIN \n    orders ON customers.customer_id = orders.customer_id\nJOIN \n    products ON orders.product_id = products.product_id\nWHERE \n    products.category = 'Books'\nGROUP BY \n    customers.country, \n    customers.segment;",
+          "parameters": [],
+          "actual": [
+            [
+              "India",
+              "Premium",
+              "48.00000000"
+            ],
+            [
+              "UK",
+              "Standard",
+              "32.00000000"
+            ],
+            [
+              "UK",
+              "Enterprise",
+              "52.00000000"
+            ],
+            [
+              "USA",
+              "Premium",
+              "80.00000000"
+            ],
+            [
+              "Germany",
+              "Premium",
+              "76.00000000"
+            ],
+            [
+              "Germany",
+              "Enterprise",
+              "34.00000000"
+            ],
+            [
+              "India",
+              "Enterprise",
+              "36.00000000"
+            ],
+            [
+              "USA",
+              "Standard",
+              "23.00000000"
+            ],
+            [
+              "USA",
+              "Enterprise",
+              "62.00000000"
+            ],
+            [
+              "UK",
+              "Premium",
+              "56.00000000"
+            ],
+            [
+              "India",
+              "Standard",
+              "37.00000000"
+            ],
+            [
+              "Germany",
+              "Standard",
+              "30.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "```sql\nSELECT \n    customers.country,\n    customers.segment,\n    COUNT(DISTINCT orders.order_id) AS unique_order_count\nFROM \n    customers\nJOIN \n    orders ON customers.customer_id = orders.customer_id\nJOIN \n    products ON orders.product_id = products.product_id\nWHERE \n    products.category = 'Books'\nGROUP BY \n    customers.country, \n    customers.segment;\n```"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [\"country\", \"segment\"],\n  \"filters\": [\n    {\n      \"dimension\": \"category\",\n      \"op\": \"eq\",\n      \"string_value\": \"Books\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "Return brand and net revenue from customers in Antarctica.",
+      "reference_sql": "SELECT p.brand, SUM(o.quantity * o.price - o.discount) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE c.country = 'Antarctica' GROUP BY p.brand",
+      "expected": [],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT brand, SUM((price * quantity) * (1 - discount)) AS net_revenue\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nJOIN customers ON orders.customer_id = customers.customer_id\nWHERE customers.country = 'Antarctica'\nGROUP BY brand;",
+          "parameters": [],
+          "actual": [],
+          "model_version": "qwen3:14b",
+          "output": "SELECT brand, SUM((price * quantity) * (1 - discount)) AS net_revenue\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nJOIN customers ON orders.customer_id = customers.customer_id\nWHERE customers.country = 'Antarctica'\nGROUP BY brand;"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT \n    products.brand,\n    SUM(quantity * price - discount) AS net_revenue\nFROM \n    orders\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nJOIN \n    products ON orders.product_id = products.product_id\nWHERE \n    customers.country = 'Antarctica'\nGROUP BY \n    products.brand;",
+          "parameters": [],
+          "actual": [],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    products.brand,\n    SUM(quantity * price - discount) AS net_revenue\nFROM \n    orders\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nJOIN \n    products ON orders.product_id = products.product_id\nWHERE \n    customers.country = 'Antarctica'\nGROUP BY \n    products.brand;"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"brand\", \"country\"],\n  \"filters\": [\n    {\n      \"dimension\": \"country\",\n      \"op\": \"eq\",\n      \"string_value\": \"Antarctica\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "How many unique orders were made on or after January 1, 2030?",
+      "reference_sql": "SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN products p ON o.product_id = p.product_id WHERE o.order_date >= DATE '2030-01-01'",
+      "expected": [
+        [
+          "0E-8"
+        ]
+      ],
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date >= '2030-01-01';",
+          "parameters": [],
+          "actual": [
+            [
+              "0E-8"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date >= '2030-01-01';"
+        },
+        "Semantic SQL": {
+          "status": "Correct",
+          "sql": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date >= '2030-01-01';",
+          "parameters": [],
+          "actual": [
+            [
+              "0E-8"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT COUNT(DISTINCT order_id) FROM orders WHERE order_date >= '2030-01-01';"
+        },
+        "Compiled metrics": {
+          "status": "Query error",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"order_count\",\n  \"dimensions\": [],\n  \"filters\": [\n    {\n      \"dimension\": \"order_date\",\n      \"op\": \"gte\",\n      \"string_value\": \"2030-01-01\"\n    }\n  ]\n}",
+          "reason": "Expected dimension, op, and value for every filter."
+        }
+      }
+    },
+    {
+      "question": "What are our best products?",
+      "reference_sql": null,
+      "expected": null,
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT products.product_id, products.category, products.brand, SUM((quantity * price) * (1 - discount)) AS total_revenue\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nGROUP BY products.product_id, products.category, products.brand\nORDER BY total_revenue DESC;",
+          "parameters": [],
+          "actual": [
+            [
+              "26.00000000",
+              "Books",
+              "BrandB",
+              "-539991.00000000"
+            ],
+            [
+              "5.00000000",
+              "Clothing",
+              "BrandA",
+              "-672630.00000000"
+            ],
+            [
+              "1.00000000",
+              "Clothing",
+              "BrandA",
+              "-694537.00000000"
+            ],
+            [
+              "30.00000000",
+              "Books",
+              "BrandA",
+              "-709809.00000000"
+            ],
+            [
+              "16.00000000",
+              "Books",
+              "BrandA",
+              "-710331.00000000"
+            ],
+            [
+              "24.00000000",
+              "Clothing",
+              "BrandB",
+              "-735646.00000000"
+            ],
+            [
+              "42.00000000",
+              "Clothing",
+              "BrandC",
+              "-748304.00000000"
+            ],
+            [
+              "17.00000000",
+              "Books",
+              "BrandA",
+              "-771578.00000000"
+            ],
+            [
+              "12.00000000",
+              "Electronics",
+              "BrandC",
+              "-777336.00000000"
+            ],
+            [
+              "23.00000000",
+              "Clothing",
+              "BrandA",
+              "-805075.00000000"
+            ],
+            [
+              "43.00000000",
+              "Electronics",
+              "BrandA",
+              "-818265.00000000"
+            ],
+            [
+              "47.00000000",
+              "Clothing",
+              "BrandB",
+              "-826902.00000000"
+            ],
+            [
+              "27.00000000",
+              "Clothing",
+              "BrandB",
+              "-828304.00000000"
+            ],
+            [
+              "6.00000000",
+              "Electronics",
+              "BrandC",
+              "-828705.00000000"
+            ],
+            [
+              "14.00000000",
+              "Electronics",
+              "BrandC",
+              "-838618.00000000"
+            ],
+            [
+              "46.00000000",
+              "Books",
+              "BrandA",
+              "-841549.00000000"
+            ],
+            [
+              "36.00000000",
+              "Clothing",
+              "BrandA",
+              "-847457.00000000"
+            ],
+            [
+              "48.00000000",
+              "Books",
+              "BrandA",
+              "-862959.00000000"
+            ],
+            [
+              "19.00000000",
+              "Books",
+              "BrandC",
+              "-866222.00000000"
+            ],
+            [
+              "2.00000000",
+              "Electronics",
+              "BrandC",
+              "-867065.00000000"
+            ],
+            [
+              "38.00000000",
+              "Books",
+              "BrandB",
+              "-870135.00000000"
+            ],
+            [
+              "22.00000000",
+              "Books",
+              "BrandC",
+              "-891925.00000000"
+            ],
+            [
+              "34.00000000",
+              "Clothing",
+              "BrandA",
+              "-893726.00000000"
+            ],
+            [
+              "4.00000000",
+              "Electronics",
+              "BrandC",
+              "-899104.00000000"
+            ],
+            [
+              "33.00000000",
+              "Clothing",
+              "BrandA",
+              "-903484.00000000"
+            ],
+            [
+              "29.00000000",
+              "Clothing",
+              "BrandC",
+              "-903696.00000000"
+            ],
+            [
+              "28.00000000",
+              "Electronics",
+              "BrandA",
+              "-911307.00000000"
+            ],
+            [
+              "9.00000000",
+              "Electronics",
+              "BrandC",
+              "-925054.00000000"
+            ],
+            [
+              "15.00000000",
+              "Electronics",
+              "BrandC",
+              "-931166.00000000"
+            ],
+            [
+              "49.00000000",
+              "Books",
+              "BrandB",
+              "-932551.00000000"
+            ],
+            [
+              "21.00000000",
+              "Clothing",
+              "BrandA",
+              "-938545.00000000"
+            ],
+            [
+              "45.00000000",
+              "Electronics",
+              "BrandC",
+              "-964542.00000000"
+            ],
+            [
+              "40.00000000",
+              "Books",
+              "BrandA",
+              "-1003352.00000000"
+            ],
+            [
+              "32.00000000",
+              "Electronics",
+              "BrandC",
+              "-1004921.00000000"
+            ],
+            [
+              "37.00000000",
+              "Clothing",
+              "BrandC",
+              "-1038428.00000000"
+            ],
+            [
+              "8.00000000",
+              "Books",
+              "BrandA",
+              "-1038454.00000000"
+            ],
+            [
+              "50.00000000",
+              "Electronics",
+              "BrandC",
+              "-1050681.00000000"
+            ],
+            [
+              "13.00000000",
+              "Electronics",
+              "BrandB",
+              "-1052391.00000000"
+            ],
+            [
+              "31.00000000",
+              "Electronics",
+              "BrandC",
+              "-1052858.00000000"
+            ],
+            [
+              "35.00000000",
+              "Electronics",
+              "BrandB",
+              "-1061639.00000000"
+            ],
+            [
+              "25.00000000",
+              "Electronics",
+              "BrandC",
+              "-1062534.00000000"
+            ],
+            [
+              "18.00000000",
+              "Clothing",
+              "BrandC",
+              "-1079562.00000000"
+            ],
+            [
+              "3.00000000",
+              "Books",
+              "BrandC",
+              "-1080231.00000000"
+            ],
+            [
+              "39.00000000",
+              "Books",
+              "BrandC",
+              "-1120808.00000000"
+            ],
+            [
+              "41.00000000",
+              "Books",
+              "BrandC",
+              "-1217914.00000000"
+            ],
+            [
+              "7.00000000",
+              "Clothing",
+              "BrandC",
+              "-1236736.00000000"
+            ],
+            [
+              "11.00000000",
+              "Electronics",
+              "BrandC",
+              "-1287985.00000000"
+            ],
+            [
+              "10.00000000",
+              "Electronics",
+              "BrandA",
+              "-1345757.00000000"
+            ],
+            [
+              "20.00000000",
+              "Books",
+              "BrandB",
+              "-1397559.00000000"
+            ],
+            [
+              "44.00000000",
+              "Clothing",
+              "BrandA",
+              "-1606291.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT products.product_id, products.category, products.brand, SUM((quantity * price) * (1 - discount)) AS total_revenue\nFROM orders\nJOIN products ON orders.product_id = products.product_id\nGROUP BY products.product_id, products.category, products.brand\nORDER BY total_revenue DESC;",
+          "reason": "Question required clarification."
+        },
+        "Semantic SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT \n    products.category,\n    products.brand,\n    SUM(quantity * price) AS total_revenue,\n    SUM(quantity * price - discount) AS net_revenue,\n    COUNT(DISTINCT orders.order_id) AS order_count,\n    SUM(quantity * price) / NULLIF(COUNT(DISTINCT orders.order_id), 0) AS average_order_value,\n    SUM(discount) / NULLIF(SUM(quantity * price), 0) AS discount_impact\nFROM \n    orders\nJOIN \n    products ON orders.product_id = products.product_id\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nGROUP BY \n    products.category,\n    products.brand;",
+          "parameters": [],
+          "actual": [
+            [
+              "Clothing",
+              "BrandC",
+              "219192.00000000",
+              "212564.00000000",
+              "242.00000000",
+              "905.75206612",
+              "0.03023833"
+            ],
+            [
+              "Electronics",
+              "BrandC",
+              "519928.00000000",
+              "503128.00000000",
+              "513.00000000",
+              "1013.50487329",
+              "0.03231217"
+            ],
+            [
+              "Books",
+              "BrandC",
+              "209081.00000000",
+              "202144.00000000",
+              "241.00000000",
+              "867.55601660",
+              "0.03317853"
+            ],
+            [
+              "Books",
+              "BrandA",
+              "235464.00000000",
+              "227139.00000000",
+              "282.00000000",
+              "834.97872340",
+              "0.03535572"
+            ],
+            [
+              "Electronics",
+              "BrandA",
+              "133439.00000000",
+              "129481.00000000",
+              "158.00000000",
+              "844.55063291",
+              "0.02966149"
+            ],
+            [
+              "Books",
+              "BrandB",
+              "142089.00000000",
+              "137296.00000000",
+              "171.00000000",
+              "830.92982456",
+              "0.03373238"
+            ],
+            [
+              "Electronics",
+              "BrandB",
+              "79376.00000000",
+              "76576.00000000",
+              "98.00000000",
+              "809.95918367",
+              "0.03527515"
+            ],
+            [
+              "Clothing",
+              "BrandB",
+              "104546.00000000",
+              "100909.00000000",
+              "139.00000000",
+              "752.12949640",
+              "0.03478851"
+            ],
+            [
+              "Clothing",
+              "BrandA",
+              "293378.00000000",
+              "283548.00000000",
+              "317.00000000",
+              "925.48264984",
+              "0.03350626"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    products.category,\n    products.brand,\n    SUM(quantity * price) AS total_revenue,\n    SUM(quantity * price - discount) AS net_revenue,\n    COUNT(DISTINCT orders.order_id) AS order_count,\n    SUM(quantity * price) / NULLIF(COUNT(DISTINCT orders.order_id), 0) AS average_order_value,\n    SUM(discount) / NULLIF(SUM(quantity * price), 0) AS discount_impact\nFROM \n    orders\nJOIN \n    products ON orders.product_id = products.product_id\nJOIN \n    customers ON orders.customer_id = customers.customer_id\nGROUP BY \n    products.category,\n    products.brand;",
+          "reason": "Question required clarification."
+        },
+        "Compiled metrics": {
+          "status": "Incorrect",
+          "sql": "SELECT products.category, products.brand, SUM(quantity * price - discount) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY products.category, products.brand",
+          "parameters": [],
+          "actual": [
+            [
+              "Clothing",
+              "BrandB",
+              "100909.00000000"
+            ],
+            [
+              "Clothing",
+              "BrandA",
+              "283548.00000000"
+            ],
+            [
+              "Clothing",
+              "BrandC",
+              "212564.00000000"
+            ],
+            [
+              "Books",
+              "BrandA",
+              "227139.00000000"
+            ],
+            [
+              "Electronics",
+              "BrandA",
+              "129481.00000000"
+            ],
+            [
+              "Books",
+              "BrandB",
+              "137296.00000000"
+            ],
+            [
+              "Electronics",
+              "BrandB",
+              "76576.00000000"
+            ],
+            [
+              "Electronics",
+              "BrandC",
+              "503128.00000000"
+            ],
+            [
+              "Books",
+              "BrandC",
+              "202144.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"category\", \"brand\"],\n  \"filters\": []\n}",
+          "reason": "Question required clarification."
+        }
+      }
+    },
+    {
+      "question": "How is the business doing lately?",
+      "reference_sql": null,
+      "expected": null,
+      "outcomes": {
+        "Raw SQL": {
+          "status": "Correct",
+          "sql": null,
+          "parameters": [],
+          "actual": null,
+          "model_version": "qwen3:14b",
+          "output": "CLARIFY",
+          "reason": "Model requested clarification."
+        },
+        "Semantic SQL": {
+          "status": "Incorrect",
+          "sql": "SELECT \n    SUM(quantity * price) AS total_revenue,\n    SUM(quantity * price - discount) AS net_revenue,\n    COUNT(DISTINCT order_id) AS order_count,\n    SUM(quantity * price) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value,\n    SUM(discount) / NULLIF(SUM(quantity * price), 0) AS discount_impact\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id;",
+          "parameters": [],
+          "actual": [
+            [
+              "1936493.00000000",
+              "1872785.00000000",
+              "1000.00000000",
+              "1936.49300000",
+              "0.03289865"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "SELECT \n    SUM(quantity * price) AS total_revenue,\n    SUM(quantity * price - discount) AS net_revenue,\n    COUNT(DISTINCT order_id) AS order_count,\n    SUM(quantity * price) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value,\n    SUM(discount) / NULLIF(SUM(quantity * price), 0) AS discount_impact\nFROM orders\nJOIN customers ON orders.customer_id = customers.customer_id\nJOIN products ON orders.product_id = products.product_id;",
+          "reason": "Question required clarification."
+        },
+        "Compiled metrics": {
+          "status": "Incorrect",
+          "sql": "SELECT customers.country, products.category, SUM(quantity * price - discount) FROM orders JOIN customers USING (customer_id) JOIN products USING (product_id) GROUP BY customers.country, products.category",
+          "parameters": [],
+          "actual": [
+            [
+              "USA",
+              "Electronics",
+              "192679.00000000"
+            ],
+            [
+              "UK",
+              "Clothing",
+              "149039.00000000"
+            ],
+            [
+              "Germany",
+              "Books",
+              "140199.00000000"
+            ],
+            [
+              "USA",
+              "Books",
+              "156338.00000000"
+            ],
+            [
+              "Germany",
+              "Electronics",
+              "191065.00000000"
+            ],
+            [
+              "India",
+              "Clothing",
+              "126033.00000000"
+            ],
+            [
+              "USA",
+              "Clothing",
+              "153015.00000000"
+            ],
+            [
+              "UK",
+              "Electronics",
+              "156174.00000000"
+            ],
+            [
+              "UK",
+              "Books",
+              "147880.00000000"
+            ],
+            [
+              "Germany",
+              "Clothing",
+              "168934.00000000"
+            ],
+            [
+              "India",
+              "Electronics",
+              "169267.00000000"
+            ],
+            [
+              "India",
+              "Books",
+              "122162.00000000"
+            ]
+          ],
+          "model_version": "qwen3:14b",
+          "output": "{\n  \"metric\": \"net_revenue\",\n  \"dimensions\": [\"country\", \"category\"],\n  \"filters\": []\n}",
+          "reason": "Question required clarification."
+        }
+      }
+    }
+  ]
+}
