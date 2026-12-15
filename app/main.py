@@ -1,115 +1,48 @@
-# pyrefly: ignore [missing-import]
-from google import genai
-from dotenv import load_dotenv
-import os
-import json
-import time
+"""Compare three approaches to answering one analytics question."""
 
+import argparse
+
+from app.model import DEFAULT_MODELS, model_runner
 from app.query import open_demo, query_rows
-from app.schema import get_schema
-from app.semantic_layer import compile_query, get_semantic_definitions
-from benchmark import CLARIFY, context_for
+from benchmark import CLARIFY, GROUPS, prompt_for, sql_for, unwrap_output
 
-# Load env
-load_dotenv()
 
-# Gemini client
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-
-# Connect DB
-con = open_demo()
-
-# Assets
-schema = get_schema()
-semantic_layer = get_semantic_definitions()
-
-# Cache System
-CACHE_FILE = "cache.json"
-try:
-    with open(CACHE_FILE, "r") as f:
-        cache = json.load(f)
-except:
-    cache = {}
-
-def save_cache():
-    with open(CACHE_FILE, "w") as f:
-        json.dump(cache, f)
-
-def get_sql(prompt_text):
-    # Check Cache
-    if prompt_text in cache:
-        return cache[prompt_text]
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=DEFAULT_MODELS, default="ollama")
+    parser.add_argument("--model")
+    parser.add_argument("--question")
+    args = parser.parse_args()
 
     try:
-        # Throttling
-        time.sleep(1)
-        response = client.models.generate_content(
-            model="gemini-3-flash-preview", 
-            contents=prompt_text
-        )
-        sql_out = response.text.strip().replace("```sql", "").replace("```", "").strip()
-        cache[prompt_text] = sql_out
-        save_cache()
-        return sql_out
-    except Exception as e:
-        return f"Error: {e}"
+        generate = model_runner(args.provider, args.model or DEFAULT_MODELS[args.provider])
+    except ValueError as error:
+        parser.error(str(error))
 
-# User question
-question = input("\n🔍 Ask a business question: ")
+    question = args.question or input("Ask a business question: ")
+    with open_demo() as connection:
+        for group in GROUPS:
+            print(f"\n[{group}]")
+            try:
+                response, _ = generate(prompt_for(question, group))
+            except Exception as error:
+                print(f"Model request failed: {error}")
+                continue
 
-# Prompt Templates
-raw_prompt = (
-    "You are a SQL expert. Generate a DuckDB SQL query for this question using ONLY this physical schema.\n"
-    f"SCHEMA: {schema}\n"
-    f"QUESTION: {question}\n"
-    "RULES: Only return the SQL query. No markdown. No explanations."
-)
+            output = unwrap_output(response)
+            if output == CLARIFY:
+                print("Please specify the metric or time range.")
+                continue
 
-sem_prompt = (
-    "You are a SQL expert specializing in semantic layers.\n"
-    "Generate a DuckDB SQL query using the physical schema AND the semantic layer definitions.\n"
-    f"PHYSICAL SCHEMA: {schema}\n"
-    f"SEMANTIC LAYER: {semantic_layer}\n"
-    f"QUESTION: {question}\n"
-    "RULES: Use semantic metrics/dimensions whenever possible. Only return the SQL query. No markdown. No explanations."
-)
+            try:
+                sql, parameters = sql_for(output, group)
+                print(sql)
+                if parameters:
+                    print(f"Parameters: {parameters}")
+                print(query_rows(connection, sql, parameters).fetchdf().to_string(index=False))
+            except Exception as error:
+                print(f"Query rejected: {error}")
 
-print(f"\n{'='*80}\nQUESTION: {question}\n{'='*80}")
 
-# Execution
-sql_a = get_sql(raw_prompt, is_semantic=False)
-sql_b = get_sql(sem_prompt)
-
-print(f"\n[SCENARIO A: RAW SCHEMA]\n{'-'*30}\n{sql_a}")
-print(f"\n[SCENARIO B: SEMANTIC LAYER]\n{'-'*30}\n{sql_b}")
-
-print(f"\n{'='*80}\nEXECUTION COMPARISON\n{'='*80}")
-
-def run_query(query_sql, label):
-    if not query_sql or "Error:" in query_sql:
-        print(f"\n⚠️ {label} Skipped: API Error occurred.")
-        return
-    try:
-        result_df = query_rows(con, query_sql).fetchdf()
-        print(f"\n✅ {label} Result:\n{result_df}")
-    except Exception as err:
-        print(f"\n❌ {label} Failed: {err}")
-
-run_query(sql_a, "RAW SCHEMA")
-run_query(sql_b, "SEMANTIC LAYER")
-
-print("\n[SCENARIO C: COMPILED METRIC REQUEST]")
-intent = get_sql(
-    f"Question: {question}\n{context_for('Compiled metrics')}\n"
-    f"If a required metric or time range is unspecified, return exactly {CLARIFY}."
-)
-if intent == CLARIFY or intent.startswith("Error:"):
-    print(intent)
-else:
-    try:
-        intent = intent.removeprefix("```json").removesuffix("```").strip()
-        compiled_sql, parameters = compile_query(json.loads(intent))
-        print(compiled_sql)
-        print(query_rows(con, compiled_sql, parameters).fetchdf())
-    except (ValueError, TypeError) as error:
-        print(f"Metric request rejected: {error}")
+if __name__ == "__main__":
+    main()

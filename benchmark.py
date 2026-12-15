@@ -5,11 +5,9 @@ from collections import Counter
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
-import os
 from pathlib import Path
 
-from dotenv import load_dotenv
-
+from app.model import DEFAULT_MODELS, local_model_digest, model_runner
 from app.query import open_demo, query_rows
 from app.schema import get_schema
 from app.semantic_layer import compile_query, get_semantic_definitions
@@ -53,35 +51,44 @@ def context_for(group):
     )
 
 
-def evaluate(connection, client, model, case, group, expected):
-    prompt = (
-        f"Question: {case.question}\n{context_for(group)}\n"
+def prompt_for(question, group):
+    return (
+        f"Question: {question}\n{context_for(group)}\n"
         "If a required metric or time range is unspecified and you cannot answer "
         f"without assuming it, return exactly {CLARIFY}."
     )
+
+
+def unwrap_output(response_text):
+    output = (response_text or "").strip()
+    if output.startswith("```") and output.endswith("```"):
+        return output.partition("\n")[2][:-3].strip()
+    return output
+
+
+def sql_for(output, group):
+    if group == "Compiled metrics":
+        return compile_query(json.loads(output))
+    return output, []
+
+
+def evaluate(connection, generate, case, group, expected):
     outcome = {"status": "", "sql": None, "parameters": [], "actual": None}
     try:
-        response = client.models.generate_content(
-            model=model, contents=prompt, config={"temperature": 0},
-        )
+        response_text, model_version = generate(prompt_for(case.question, group))
     except Exception as exc:
         return {**outcome, "status": "API error", "reason": type(exc).__name__}
 
-    raw = (response.text or "").strip()
-    output = raw
-    if output.startswith("```") and output.endswith("```"):
-        output = output.partition("\n")[2][:-3].strip()
-    outcome["model_version"] = getattr(response, "model_version", None)
+    raw = (response_text or "").strip()
+    output = unwrap_output(raw)
+    outcome["model_version"] = model_version
     outcome["output"] = raw
     if output == CLARIFY:
         status = "Correct" if expected is None else "Incorrect"
         return {**outcome, "status": status, "reason": "Model requested clarification."}
 
     try:
-        if group == "Compiled metrics":
-            outcome["sql"], outcome["parameters"] = compile_query(json.loads(output))
-        else:
-            outcome["sql"] = output
+        outcome["sql"], outcome["parameters"] = sql_for(output, group)
         actual = result_key(query_rows(connection, outcome["sql"], outcome["parameters"]))
     except Exception as exc:
         return {**outcome, "status": "Query error", "reason": str(exc)}
@@ -98,18 +105,20 @@ def evaluate(connection, client, model, case, group, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="gemini-3-flash-preview")
+    parser.add_argument("--provider", choices=DEFAULT_MODELS, default="ollama")
+    parser.add_argument("--model")
     parser.add_argument("--references-only", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    model = args.model or DEFAULT_MODELS[args.provider]
+    digest = None
     if not args.references_only:
-        from google import genai
-
-        load_dotenv()
-        key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        if not key:
-            parser.error("Set GEMINI_API_KEY in .env or the environment, or use --references-only.")
-        client = genai.Client(api_key=key)
+        try:
+            if args.provider == "ollama":
+                digest = local_model_digest(model)
+            generate = model_runner(args.provider, model)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
 
     totals = {group: Counter() for group in GROUPS}
     cases = []
@@ -128,7 +137,7 @@ def main():
                 print(f"  Reference: {record['expected'] if expected is not None else CLARIFY}")
                 continue
             for group in GROUPS:
-                outcome = evaluate(connection, client, args.model, case, group, expected)
+                outcome = evaluate(connection, generate, case, group, expected)
                 record["outcomes"][group] = outcome
                 totals[group][outcome["status"]] += 1
                 print(f"  {group}: {outcome['status']}")
@@ -156,7 +165,8 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         report = {
             "run_at_utc": datetime.now(timezone.utc).isoformat(),
-            "model": None if args.references_only else args.model,
+            "model": None if args.references_only else model,
+            "provider": None if args.references_only else args.provider, "model_digest": digest,
             "references_only": args.references_only, "summary": summary, "cases": cases,
         }
         args.output.write_text(json.dumps(report, default=str, ensure_ascii=False, indent=2) + "\n")

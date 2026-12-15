@@ -1,6 +1,6 @@
 # Semantic Layer POC for AI Analytics
 
-This Proof of Concept (POC) demonstrates how a **Semantic Layer** significantly improves the accuracy, reliability, and business consistency of AI-driven analytics (Text-to-SQL).
+This project measures how business metric definitions and a SQL compiler affect the accuracy of text-to-SQL on a synthetic commerce dataset.
 
 ## 🚀 The Core Comparison
 
@@ -27,7 +27,7 @@ variants with the same reference query.
 
 - `app/main.py`: The interactive comparison engine (Run this to see side-by-side results).
 - `app/semantic_layer.py`: The "Source of Truth" where prompt context for metrics is defined.
-- `app/database.py`: The data generator (Creates 1,000+ orders in DuckDB).
+- `app/database.py`: The data generator (Creates 1,000 orders in DuckDB).
 - `app/schema.py`: Physical database schema definitions.
 - `benchmark.py`: Automated testing suite for comparing accuracy across different models.
 
@@ -64,12 +64,17 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure API Keys
-Create a `.env` file in the root directory and add your Gemini API key:
+### 2. Set up the local model
+
+Install [Ollama](https://ollama.com/), start it, and pull Qwen3. The benchmark
+and interactive CLI use your local model by default, with no API key.
+
 ```bash
-cp .env.example .env
-# Edit .env and add your key: GEMINI_API_KEY=your_actual_key
+ollama pull qwen3:14b
 ```
+
+On a smaller machine, pull `qwen3:4b` and pass `--model qwen3:4b` to either
+command. The published benchmark uses `qwen3:14b`.
 
 ### 3. Initialize Database
 Generate the sample data for the demo:
@@ -88,10 +93,13 @@ python3 -m app.main
 ## 📊 Running Benchmarks
 To run a batch evaluation of multiple questions and see the accuracy difference:
 ```bash
-python3 benchmark.py --model gemini-3-flash-preview --output evaluation/run.json
+python3 benchmark.py --output evaluation/run.json
 # Print the deterministic reference results without an API call
 python3 benchmark.py --references-only --output evaluation/references.json
 ```
+
+To compare against Gemini, install the optional SDK with `pip install google-genai`,
+set `GEMINI_API_KEY` in the ignored local `.env`, and add `--provider gemini` to the command.
 
 A live report records the UTC run time, requested model, response model version
 when provided, accuracy by approach, API and query errors, generated SQL, and
