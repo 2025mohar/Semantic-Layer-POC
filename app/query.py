@@ -11,8 +11,8 @@ def open_demo(path="demo.db"):
     )
 
 
-def query_rows(connection, sql):
+def query_rows(connection, sql, parameters=None):
     statements = connection.extract_statements(sql)
     if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
         raise ValueError("Expected one SELECT query.")
-    return connection.execute(sql)
+    return connection.execute(sql, parameters)

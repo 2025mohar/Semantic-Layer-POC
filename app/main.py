@@ -7,7 +7,8 @@ import time
 
 from app.query import open_demo, query_rows
 from app.schema import get_schema
-from app.semantic_layer import get_semantic_definitions
+from app.semantic_layer import compile_query, get_semantic_definitions
+from benchmark import CLARIFY, context_for
 
 # Load env
 load_dotenv()
@@ -96,3 +97,19 @@ def run_query(query_sql, label):
 
 run_query(sql_a, "RAW SCHEMA")
 run_query(sql_b, "SEMANTIC LAYER")
+
+print("\n[SCENARIO C: COMPILED METRIC REQUEST]")
+intent = get_sql(
+    f"Question: {question}\n{context_for('Compiled metrics')}\n"
+    f"If a required metric or time range is unspecified, return exactly {CLARIFY}."
+)
+if intent == CLARIFY or intent.startswith("Error:"):
+    print(intent)
+else:
+    try:
+        intent = intent.removeprefix("```json").removesuffix("```").strip()
+        compiled_sql, parameters = compile_query(json.loads(intent))
+        print(compiled_sql)
+        print(query_rows(con, compiled_sql, parameters).fetchdf())
+    except (ValueError, TypeError) as error:
+        print(f"Metric request rejected: {error}")

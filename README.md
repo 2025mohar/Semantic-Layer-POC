@@ -4,9 +4,17 @@ This Proof of Concept (POC) demonstrates how a **Semantic Layer** significantly 
 
 ## 🚀 The Core Comparison
 
-The project compares two scenarios for an AI Agent:
-1. **Scenario A (Raw Schema)**: The AI has direct access to tables but must guess the business logic.
-2. **Scenario B (Semantic Layer)**: The AI is governed by a semantic definition layer (Metrics & Dimensions).
+The benchmark compares three approaches on the same questions and model:
+
+1. **Raw SQL** receives the physical schema.
+2. **Semantic SQL** receives the schema and business definitions.
+3. **Compiled metrics** asks the model to select a metric, grouping dimensions,
+   and filters. Python validates those choices, compiles one SELECT, and binds
+   filter values as parameters.
+
+The suite contains 25 questions covering aggregates, joins, date filters, empty
+results, and clarification. Query results are compared as unordered rows with
+duplicates preserved.
 
 ### Example
 
@@ -80,10 +88,16 @@ python3 -m app.main
 ## 📊 Running Benchmarks
 To run a batch evaluation of multiple questions and see the accuracy difference:
 ```bash
-python3 benchmark.py --model gemini-3-flash-preview
+python3 benchmark.py --model gemini-3-flash-preview --output evaluation/run.json
 # Print the deterministic reference results without an API call
-python3 benchmark.py --references-only
+python3 benchmark.py --references-only --output evaluation/references.json
 ```
+
+A live report records the UTC run time, requested model, response model version
+when provided, accuracy by approach, API and query errors, generated SQL, and
+expected and actual rows. The console shows one incorrect result or query error
+per approach when available. The reference-only run makes no API calls and
+reports no model accuracy.
 
 ---
 
