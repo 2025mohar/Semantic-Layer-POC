@@ -1,13 +1,13 @@
 # pyrefly: ignore [missing-import]
-import duckdb
 from google import genai
 from dotenv import load_dotenv
 import os
 import json
 import time
 
-from schema import get_schema
-from semantic_layer import get_semantic_definitions
+from app.query import open_demo, query_rows
+from app.schema import get_schema
+from app.semantic_layer import get_semantic_definitions
 
 # Load env
 load_dotenv()
@@ -16,7 +16,7 @@ load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 # Connect DB
-con = duckdb.connect("demo.db")
+con = open_demo()
 
 # Assets
 schema = get_schema()
@@ -34,7 +34,7 @@ def save_cache():
     with open(CACHE_FILE, "w") as f:
         json.dump(cache, f)
 
-def get_sql(prompt_text, is_semantic=False):
+def get_sql(prompt_text):
     # Check Cache
     if prompt_text in cache:
         return cache[prompt_text]
@@ -51,12 +51,6 @@ def get_sql(prompt_text, is_semantic=False):
         save_cache()
         return sql_out
     except Exception as e:
-        # Fallback Logic
-        p_lower = prompt_text.lower()
-        if "average order value" in p_lower:
-            if is_semantic:
-                return "SELECT SUM(quantity * price) / COUNT(DISTINCT order_id) AS average_order_value FROM orders;"
-            return "SELECT AVG(price) AS average_order_value FROM orders;"
         return f"Error: {e}"
 
 # User question
@@ -83,7 +77,7 @@ print(f"\n{'='*80}\nQUESTION: {question}\n{'='*80}")
 
 # Execution
 sql_a = get_sql(raw_prompt, is_semantic=False)
-sql_b = get_sql(sem_prompt, is_semantic=True)
+sql_b = get_sql(sem_prompt)
 
 print(f"\n[SCENARIO A: RAW SCHEMA]\n{'-'*30}\n{sql_a}")
 print(f"\n[SCENARIO B: SEMANTIC LAYER]\n{'-'*30}\n{sql_b}")
@@ -95,7 +89,7 @@ def run_query(query_sql, label):
         print(f"\n⚠️ {label} Skipped: API Error occurred.")
         return
     try:
-        result_df = con.execute(query_sql).fetchdf()
+        result_df = query_rows(con, query_sql).fetchdf()
         print(f"\n✅ {label} Result:\n{result_df}")
     except Exception as err:
         print(f"\n❌ {label} Failed: {err}")

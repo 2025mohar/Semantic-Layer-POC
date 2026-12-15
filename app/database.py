@@ -5,6 +5,8 @@ import random
 from datetime import datetime, timedelta
 
 con = duckdb.connect("demo.db")
+rng = random.Random(42)
+reference_date = datetime(2025, 1, 1)
 
 # Create customers
 customers = []
@@ -15,9 +17,9 @@ segments = ["Premium", "Standard", "Enterprise"]
 for i in range(1, 101):
     customers.append({
         "customer_id": i,
-        "country": random.choice(countries),
-        "segment": random.choice(segments),
-        "signup_date": datetime.now() - timedelta(days=random.randint(1, 1000))
+        "country": rng.choice(countries),
+        "segment": rng.choice(segments),
+        "signup_date": reference_date - timedelta(days=rng.randint(1, 1000))
     })
 
 customers_df = pd.DataFrame(customers)
@@ -31,8 +33,8 @@ brands = ["BrandA", "BrandB", "BrandC"]
 for i in range(1, 51):
     products.append({
         "product_id": i,
-        "category": random.choice(categories),
-        "brand": random.choice(brands)
+        "category": rng.choice(categories),
+        "brand": rng.choice(brands)
     })
 
 products_df = pd.DataFrame(products)
@@ -40,20 +42,21 @@ products_df = pd.DataFrame(products)
 # Create orders
 orders = []
 
-for i in range(1, 1001):
-    quantity = random.randint(1, 5)
-    price = random.randint(20, 500)
-    discount = random.randint(0, 50)
-
-    orders.append({
-        "order_id": i,
-        "customer_id": random.randint(1, 100),
-        "product_id": random.randint(1, 50),
-        "order_date": datetime.now() - timedelta(days=random.randint(1, 365)),
-        "quantity": quantity,
-        "price": price,
-        "discount": discount
-    })
+for order_id in range(1, 1001):
+    customer_id = rng.randint(1, 100)
+    order_date = reference_date - timedelta(days=rng.randint(1, 365))
+    for _ in range(rng.randint(1, 4)):
+        quantity = rng.randint(1, 5)
+        price = rng.randint(20, 500)
+        orders.append({
+            "order_id": order_id,
+            "customer_id": customer_id,
+            "product_id": rng.randint(1, 50),
+            "order_date": order_date,
+            "quantity": quantity,
+            "price": price,
+            "discount": rng.randint(0, min(50, quantity * price)),
+        })
 
 orders_df = pd.DataFrame(orders)
 

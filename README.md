@@ -8,21 +8,17 @@ The project compares two scenarios for an AI Agent:
 1. **Scenario A (Raw Schema)**: The AI has direct access to tables but must guess the business logic.
 2. **Scenario B (Semantic Layer)**: The AI is governed by a semantic definition layer (Metrics & Dimensions).
 
-### 📊 The "Smoking Gun" Result
+### Example
 
-When asked: *"What is the average order value?"*
-
-| Scenario | Logic Used | Result | Status |
-| :--- | :--- | :--- | :--- |
-| **Raw AI** | `AVG(price)` | **$266** | ❌ **Incorrect** (Averages items, not orders) |
-| **Semantic AI** | `SUM(rev) / COUNT(orders)` | **$794** | ✅ **Correct** (Follows business rules) |
-
----
+Average gross order value is total gross revenue divided by the number of unique
+orders. The seeded dataset includes orders with multiple lines, so averaging
+line prices gives a different answer. The benchmark compares both prompt
+variants with the same reference query.
 
 ## 🛠️ Project Structure
 
 - `app/main.py`: The interactive comparison engine (Run this to see side-by-side results).
-- `app/semantic_layer.py`: The "Source of Truth" where metrics are defined.
+- `app/semantic_layer.py`: The "Source of Truth" where prompt context for metrics is defined.
 - `app/database.py`: The data generator (Creates 1,000+ orders in DuckDB).
 - `app/schema.py`: Physical database schema definitions.
 - `benchmark.py`: Automated testing suite for comparing accuracy across different models.
@@ -40,7 +36,7 @@ By providing a middle layer that defines:
 - **Dimensions**: Standardized attributes (e.g., `Country`, `Segment`).
 - **Joins**: Pre-defined relationships between tables.
 
-The AI no longer "guesses" the math; it simply maps the user's intent to the pre-defined semantic definitions.
+The semantic prompt provides metric definitions. The benchmark checks whether the model applied them correctly.
 
 ---
 
@@ -49,8 +45,8 @@ The AI no longer "guesses" the math; it simply maps the user's intent to the pre
 ### 1. Setup Environment
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/semantic-layer-poc.git
-cd semantic-layer-poc
+git clone https://github.com/2025mohar/Semantic-Layer-POC.git
+cd Semantic-Layer-POC
 
 # Create a virtual environment
 python3 -m venv venv
@@ -76,7 +72,7 @@ python3 app/database.py
 ### 4. Run the Comparison
 Launch the interactive CLI to ask questions:
 ```bash
-python3 app/main.py
+python3 -m app.main
 ```
 
 ---
@@ -84,7 +80,9 @@ python3 app/main.py
 ## 📊 Running Benchmarks
 To run a batch evaluation of multiple questions and see the accuracy difference:
 ```bash
-python3 benchmark.py
+python3 benchmark.py --model gemini-3-flash-preview
+# Print the deterministic reference results without an API call
+python3 benchmark.py --references-only
 ```
 
 ---
